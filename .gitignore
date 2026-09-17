@@ -24,8 +24,10 @@ checkpoints/
 *.npy
 
 # Python environments
+.venv-win/
 .venv/
 venv/
+
 
 # Python caches
 __pycache__/
@@ -40,3 +42,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Notes 
+problems.txt
