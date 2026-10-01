@@ -35,3 +35,18 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
     if model_type == "small_cnn":
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
+
+class rnn(nn.Module):
+    """Simple RNN model for time series forecasting."""
+    def __init__(self, input_size, hidden_size, output_size, num_layers = 1):
+        super().__init__()
+        self.hidden_size = hidden_size
+        self.num_layers = num_layers
+        self.rnn = nn.RNN(input_size, hidden_size, num_layers, batch_first=True)
+        self.fc = nn.Linear(hidden_size, output_size)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size)
+        out, _ = self.rnn(x, h0)
+        out = self.fc(out[:, -1, :])
+        return out
