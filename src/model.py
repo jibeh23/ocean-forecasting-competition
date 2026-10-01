@@ -30,8 +30,50 @@ class SmallCNN(nn.Module):
         persistence = x[:, -1:, :, :].repeat(1, self.forecast_days, 1, 1)
         return persistence + correction
 
-def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0) -> nn.Module:
+def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0, grid_shape =(12,14), hidden_size = 32, forecast_days = 3) -> nn.Module:
     if model_type == "persistence": return PersistenceModel()
+    if model_type == "LSTM":
+        return LSTM(grid_shape=grid_shape,hidden_size=hidden_size,forecast_days=forecast_days, mean= input_mean, standard_deviation=input_std)
     if model_type == "small_cnn":
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
+
+
+
+class LSTM(nn.Module): #define class
+    def __init__(self,grid_shape, hidden_size, forecast_days, mean, standard_deviation):
+        super().__init__()
+        self.grid_shape = grid_shape
+        self.hidden_size = hidden_size
+        self.forecast_days = forecast_days
+        self.mean = mean
+        self.standard_deviation = standard_deviation
+        
+        #recurrent layer
+        self.LSTM = nn.LSTM(input_size=168, hidden_size=hidden_size, batch_first=True)
+        
+        #output layer
+        self.output_layer = nn.Linear(hidden_size, forecast_days * 12 * 14)
+        
+        def forward(self, x):
+            batch_size = x.shape[0]
+            
+            last_map = x[:,-1,:,:]
+            
+            x = x.reshape(batch_size,14,12*14)
+            
+            lstm_output, (hidden_state,cell_state) = self.LSTM(x)
+            
+            final_summary = lstm_output[:,-1, :]
+            
+            output = self.output_layer(final_summary)
+            
+            output = output.reshape(batch_size, self.forecast_days,12,14)
+            
+            cummulative_changes = torch.cumsum(output,dim=1)
+            
+            temperature_predictions = (last_map.unsqueeze(1) + cummulative_changes)
+            
+            temperature_celsius = (temperature_predictions * self.standard_deviation + self.mean)
+            
+            return temperature_celsius
