@@ -36,17 +36,20 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
 
-class rnn(nn.Module):
-    """Simple RNN model for time series forecasting."""
-    def __init__(self, input_size, hidden_size, output_size, num_layers = 1):
-        super().__init__()
-        self.hidden_size = hidden_size
-        self.num_layers = num_layers
-        self.rnn = nn.RNN(input_size, hidden_size, num_layers, batch_first=True)
-        self.fc = nn.Linear(hidden_size, output_size)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size)
-        out, _ = self.rnn(x, h0)
-        out = self.fc(out[:, -1, :])
+class rnn(nn.Module):
+    def __init__(self, input_size=1, hidden_size=16, output_size=1):
+        super(rnn
+    , self).__init__()  # inheret from Module class
+        self.hidden_size = hidden_size  # number of units in each hidden state
+        self.rnn = nn.RNN(input_size, hidden_size, batch_first=True)  # batch_first ensures that input tensors are (batch_size, seq_length, input_size)
+        self.fc = nn.Linear(hidden_size, output_size)  # maps hidden state to final output
+
+    def forward(self, x):
+        x = x.flatten(start_dim=2) #
+        h0 = torch.zeros(1, x.size(0), self.hidden_size)  # initial hidden state
+        out, _ = self.rnn(x, h0)  # passes input and initial hidden state to the network
+        # out = [batch_size, seq_length, hidden_size]
+        out = out[:, -1, :]  # get last prediction
+        out = self.fc(out)  # feed to fully connected layer
         return out

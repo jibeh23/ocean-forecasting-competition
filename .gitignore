@@ -9,6 +9,9 @@ packaged_data/
 kaggle_host_files/
 submission/prepare_kaggle_host_files.py
 
+#Config files 
+configs/
+
 
 # Model outputs and submissions
 outputs/
