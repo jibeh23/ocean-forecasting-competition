@@ -1,4 +1,5 @@
 """Train or evaluate one competition model from a YAML configuration."""
+from logging import config
 import argparse, json, random
 from pathlib import Path
 import numpy as np
@@ -54,12 +55,20 @@ def main():
             validation_score = evaluate(model, validation_loader, mask, device)
             history.append({"epoch": epoch, "training_rmse_c": train_rmse, "validation_mean_rmse_c": validation_score})
             print(f"Epoch {epoch:02d}: training RMSE {train_rmse:.4f} C; validation mean RMSE {validation_score:.4f} C")
-            if validation_score < best_score:
+    tcn_settings = {}
+    if model_type == "tcn":
+        tcn_settings = {
+        "kernel_size": model_cfg["kernel_size"],
+        "dilations": model_cfg["dilations"],
+        "dropout": model_cfg["dropout"],
+    }
+
+    if validation_score < best_score:
                 best_score = validation_score
                 torch.save({"model_type": model_type, "model_config": model_cfg, "input_mean": mean, "input_std": std, "model_state_dict": model.state_dict(), "validation_mean_rmse_c": best_score}, checkpoint_path)
-        (output_dir / "history.json").write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
-        score = best_score
-        metrics = {"model": model_type, "device": str(device), "epochs": epochs, "input_mean_c": mean, "input_std_c": std, "best_validation_mean_rmse_c": score, "checkpoint": str(checkpoint_path)}
+    (output_dir / "history.json").write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
+    score = best_score
+    metrics = {"model": model_type, "device": str(device), "epochs": epochs, "input_mean_c": mean, "input_std_c": std, "best_validation_mean_rmse_c": score, "checkpoint": str(checkpoint_path)}
     (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"Validation mean RMSE: {score:.4f} C"); print(f"Saved results to {output_dir}")
 

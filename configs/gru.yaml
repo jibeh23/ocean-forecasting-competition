@@ -1,0 +1,14 @@
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+model:
+  type: gru
+  hidden_channels: 128
+output_dir: outputs/gru
+batch_size: 64
+epochs: 10
+learning_rate: 0.001
+weight_decay: 0.00001
+num_workers: 0
+device: auto
+seed: 444
