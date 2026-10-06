@@ -35,3 +35,17 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
     if model_type == "small_cnn":
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
+
+
+class CausalConv1D(nn.Module):
+    def __init__(self, in_ch, out_ch, kernel_size, dilation):
+        super().__init__()
+        padding = (kernel_size - 1) * dilation
+        self.conv = nn.Conv1d(in_ch, out_ch, kernel_size, padding=padding, dilation=dilation)
+
+    def forward(self, x):
+        return self.conv(x)
+
+class TemporalBlock(nn.Module):
+
+class TCNModel(nn.Module):
