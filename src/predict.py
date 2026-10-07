@@ -15,8 +15,21 @@ def main():
     if device_name == "cuda" and not torch.cuda.is_available(): raise RuntimeError("CUDA was requested, but no CUDA GPU is available")
     device = torch.device(device_name); dataset = SSTDataset(args.input, require_targets=False); loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
     if args.checkpoint:
-        checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False); model_type = checkpoint["model_type"]; model_cfg = checkpoint.get("model_config", {})
-        model = build_model(model_type, hidden_channels=int(model_cfg.get("hidden_channels", 32)), input_mean=float(checkpoint["input_mean"]), input_std=float(checkpoint["input_std"]))
+        checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False); 
+        model_type = checkpoint["model_type"]; 
+        model_cfg = checkpoint.get("model_config", {})
+        tcn_settings = {}										# make a new dictionary for TCN specific params
+        if model_type == "tcn":
+            tcn_settings = {
+                "kernel_size": model_cfg["kernel_size"],
+                "dilations": model_cfg["dilations"],
+                "dropout": model_cfg["dropout"],
+            }
+        model = build_model(model_type, 
+                            hidden_channels=int(model_cfg.get("hidden_channels", 32)),
+                            **tcn_settings, 
+                            input_mean=float(checkpoint["input_mean"]), 
+                            input_std=float(checkpoint["input_std"]))
         model.load_state_dict(checkpoint["model_state_dict"])
     else:
         model_type = args.model

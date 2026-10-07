@@ -1,0 +1,22 @@
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+
+model:
+  type: rnn
+  input_size: 168
+  hidden_size: 256
+  num_layers: 1
+  input_days: 14
+  output_days: 3
+  grid_height: 12
+  grid_width: 14
+
+output_dir: outputs/rnn
+batch_size: 32
+epochs: 100
+learning_rate: 0.00005
+weight_decay: 0.0
+num_workers: 0
+device: auto
+seed: 444
