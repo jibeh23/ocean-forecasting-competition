@@ -21,9 +21,9 @@ def main():
         tcn_settings = {}										# make a new dictionary for TCN specific params
         if model_type == "tcn":
             tcn_settings = {
-                "kernel_size": model_cfg["kernel_size"],
-                "dilations": model_cfg["dilations"],
-                "dropout": model_cfg["dropout"],
+                "kernel_size": model_cfg.get("kernel_size", 3),
+                "dilations": model_cfg.get("dilations", (1, 2, 4)),
+                "grid_shape": model_cfg.get("grid_shape", (12, 14)),
             }
         model = build_model(model_type, 
                             hidden_channels=int(model_cfg.get("hidden_channels", 32)),

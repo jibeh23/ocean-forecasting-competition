@@ -7,7 +7,7 @@ import torch
 
 from src.dataset import SSTDataset
 from src.evaluate import rmse
-from src.model import PersistenceModel, SmallCNN
+from src.model import PersistenceModel, SmallCNN, build_model
 
 
 class StarterTests(unittest.TestCase):
@@ -35,6 +35,21 @@ class StarterTests(unittest.TestCase):
         mask = torch.ones(3, 4, dtype=torch.bool)
         mask[0, 0] = False
         self.assertAlmostEqual(float(rmse(prediction, target, mask).detach()), 0.0)
+
+    def test_tcn_forward_shape(self):
+        X = torch.randn(2, 14, 12, 14)
+        prediction = build_model("tcn", hidden_channels=8, kernel_size=3, dilations=[1, 2])(X)
+        self.assertEqual(tuple(prediction.shape), (2, 3, 12, 14))
+
+    def test_tcn_predicts_correction_from_persistence(self):
+        X = torch.randn(2, 14, 12, 14)
+        model = build_model("tcn", hidden_channels=8, kernel_size=3, dilations=[1, 2], input_mean=10.0, input_std=2.0)
+        for parameter in model.parameters():
+            parameter.data.zero_()
+
+        prediction = model(X)
+        persistence = X[:, -1:, :, :].repeat(1, 3, 1, 1)
+        self.assertTrue(torch.equal(prediction, persistence))
 
 
 if __name__ == "__main__":
