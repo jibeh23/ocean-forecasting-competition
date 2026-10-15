@@ -39,7 +39,6 @@ Validation Mean RMSE: 0.30749401450157166
 The persistence baseline establishes a reference performance level for the forecasting task by predicting future sea surface temperatures using the most recent observed temperature. Future models will be evaluated against this baseline to determine whether more complex approaches provide meaningful improvements in validation RMSE.
 
 
-<<<<<<< HEAD
 ---
 
 # Experiment: xLSTM (src/xlstm.py)
@@ -91,7 +90,9 @@ dropout, dropout. Best config: `configs/xlstm_tuned.yaml` (xLSTM[1:1], 3 blocks,
     python -m src.train --config configs/xlstm_tuned.yaml --seed 1 --epochs 4 --train-on-validation --output-dir outputs/xlstm_final/seed_1
     python -m src.predict --checkpoint outputs/xlstm_final/seed_*/best_model.pt --output outputs/xlstm_test_predictions.npz
     python submission/make_submission.py --predictions outputs/xlstm_test_predictions.npz --output outputs/xlstm_submission.csv
-=======
+
+---
+
 # Experiment: GRU (RNN)
 
 # Git Commit
@@ -184,4 +185,3 @@ Validation Mean RMSE: 0.2787
 # Conclusion 
 Using the TCN model I was able to get mediocre valuse up until I switched to a correction Map approach where I was then able to get under 2.9 RMSE which is much better than the 3.3 persistance and the 3.2 direct map approach. I was then able to create a better RMSE by making a larger dialtion  from [1, 2, 4] to [1, 2, 4, 8]. Then messing with the learning rate from .001 to .0001. which I was worried about over fitting but there were no signs of over fitting. batch size and kernal size I thought would help the model but only made it worse  just messing with the dialation and learning rate I was able to get a RMSE of .2787
 
->>>>>>> e1a4e434ec040a70b84129b4f01b7878a8bab0af

@@ -31,21 +31,21 @@ class SmallCNN(nn.Module):
         persistence = x[:, -1:, :, :].repeat(1, self.forecast_days, 1, 1)
         return persistence + correction
 
-<<<<<<< HEAD
-def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0, grid_shape =(12,14), hidden_size = 32, forecast_days = 3, mask=None, **model_kwargs) -> nn.Module:
-=======
-def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0,
-                 kernel_size=3, dilations=(1, 2, 4), grid_shape=(12, 14)) -> nn.Module:
->>>>>>> e1a4e434ec040a70b84129b4f01b7878a8bab0af
+def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0, grid_shape=(12, 14),
+                hidden_size=32, forecast_days=3, kernel_size=3, dilations=(1, 2, 4), mask=None, **model_kwargs) -> nn.Module:
     if model_type == "persistence": return PersistenceModel()
     if model_type == "LSTM":
-        return LSTM(grid_shape=grid_shape,hidden_size=hidden_size,forecast_days=forecast_days, mean= input_mean, standard_deviation=input_std)
+        return LSTM(grid_shape=grid_shape, hidden_size=hidden_size, forecast_days=forecast_days, mean=input_mean, standard_deviation=input_std)
     if model_type == "small_cnn":
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
-<<<<<<< HEAD
     if model_type == "xlstm":
         from src.xlstm import XLSTM
         return XLSTM(grid_shape=grid_shape, forecast_days=forecast_days, input_mean=input_mean, input_std=input_std, mask=mask, **model_kwargs)
+    if model_type == "tcn":
+        return TCNModel(grid_shape=tuple(grid_shape), hidden_channels=hidden_channels, kernel_size=kernel_size,
+                        dilations=tuple(dilations), input_mean=input_mean, input_std=input_std)
+    if model_type == "gru":
+        return GRUForecaster(hidden_size=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
 
 def model_kwargs_from_config(model_cfg: dict) -> dict:
@@ -83,19 +83,6 @@ class LSTM(nn.Module): #define class
         last_map = x[:, -1]   # (batch, 12, 14) if x is (batch, 14, 12, 14)
 
         return last_map.unsqueeze(1) + cumulative_changes
-=======
-    if model_type == "tcn":
-        return TCNModel(
-            grid_shape=tuple(grid_shape),
-            hidden_channels=hidden_channels,
-            kernel_size=kernel_size,
-            dilations=tuple(dilations),
-            input_mean=input_mean,
-            input_std=input_std,
-        )
-    if model_type == "gru":
-        return GRUForecaster(hidden_size=hidden_channels, input_mean=input_mean, input_std=input_std)
-    raise ValueError(f"Unknown model type: {model_type}")
 
 
 class CausalConv1D(nn.Module):
@@ -202,4 +189,3 @@ class GRUForecaster(nn.Module):
         out, _ = self.gru(z)
         corr = self.head(out[:, -1]).reshape(b, self.forecast_days, h, w) * self.input_std
         return x[:, -1:].repeat(1, self.forecast_days, 1, 1) + corr
->>>>>>> e1a4e434ec040a70b84129b4f01b7878a8bab0af

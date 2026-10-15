@@ -62,7 +62,7 @@ def fit(config, *, verbose=True, epoch_callback=None):
     seed = int(config.get("seed", 444)); set_seed(seed)
     torch.set_num_threads(int(config.get("num_threads", torch.get_num_threads())))
     model_cfg = config["model"]; model_type = model_cfg["type"]
-<<<<<<< HEAD
+    config = {**config.get("training", {}), **config}  # also accept settings nested under a `training:` section
     batch_size = int(config.get("batch_size", 64)); device = choose_device(config.get("device", "auto"))
     validation = SSTDataset(config["data"]["validation_file"]); training = SSTDataset(config["data"]["train_file"])
     if not np.array_equal(training.mask, validation.mask): raise ValueError("Training and validation masks do not match")
@@ -145,13 +145,6 @@ def main():
         if not args.epochs: parser.error("--train-on-validation needs --epochs (use the best epoch from a validation run)")
         config["train_on_validation"] = True
     model_cfg = config["model"]; model_type = model_cfg["type"]
-=======
-    training_cfg = config.get("training", {})
-    batch_size = int(config.get("batch_size", training_cfg.get("batch_size", 64))); device = choose_device(config.get("device", "auto"))
-    validation = SSTDataset(config["data"]["validation_file"])
-    validation_loader = DataLoader(validation, batch_size=batch_size, shuffle=False)
-    mask = torch.from_numpy(validation.mask)
->>>>>>> e1a4e434ec040a70b84129b4f01b7878a8bab0af
     output_dir = Path(config.get("output_dir", f"outputs/{model_type}")); output_dir.mkdir(parents=True, exist_ok=True)
 
     if model_type == "persistence":
@@ -162,7 +155,6 @@ def main():
         score = evaluate(model, validation_loader, torch.from_numpy(validation.mask), device)
         metrics = {"model": model_type, "validation_mean_rmse_c": score}
     else:
-<<<<<<< HEAD
         result = fit(config); score = result["best_score"]; checkpoint_path = output_dir / "best_model.pt"
         torch.save({"model_type": model_type, "model_config": model_cfg, "input_mean": result["input_mean"], "input_std": result["input_std"],
                     "model_state_dict": result["state_dict"], "validation_mean_rmse_c": score, "best_epoch": result["best_epoch"]}, checkpoint_path)
@@ -170,44 +162,6 @@ def main():
         metrics = {"model": model_type, "device": result["device"], "epochs": len(result["history"]), "best_epoch": result["best_epoch"],
                    "input_mean_c": result["input_mean"], "input_std_c": result["input_std"], "best_validation_mean_rmse_c": score,
                    "train_on_validation": bool(config.get("train_on_validation", False)), "checkpoint": str(checkpoint_path)}
-=======
-        training = SSTDataset(config["data"]["train_file"])
-        if not np.array_equal(training.mask, validation.mask): raise ValueError("Training and validation masks do not match")
-        mean, std = training.input_statistics()
-        model = build_model(
-            model_type,
-            hidden_channels=int(model_cfg.get("hidden_channels", 32)),
-            kernel_size=int(model_cfg.get("kernel_size", 3)),
-            dilations=model_cfg.get("dilations", (1, 2, 4)),
-            grid_shape=model_cfg.get("grid_shape", (12, 14)),
-            input_mean=mean,
-            input_std=std,
-        ).to(device)
-        training_loader = DataLoader(training, batch_size=batch_size, shuffle=True, num_workers=int(config.get("num_workers", 0)))
-        optimizer = torch.optim.Adam(
-            model.parameters(),
-            lr=float(config.get("learning_rate", training_cfg.get("learning_rate", 1e-3))),
-            weight_decay=float(config.get("weight_decay", training_cfg.get("weight_decay", 0.0))),
-        )
-        epochs = int(config.get("epochs", training_cfg.get("epochs", 10))); history = []; best_score = float("inf"); checkpoint_path = output_dir / "best_model.pt"
-        for epoch in range(1, epochs + 1):
-            model.train(); total_squared_error = 0.0; total_values = 0; mask_device = mask.to(device)
-            for x, y in training_loader:
-                x, y = x.to(device), y.to(device); optimizer.zero_grad(); prediction = model(x)
-                error = (prediction[:, :, mask_device] - y[:, :, mask_device]) ** 2
-                loss = error.mean(); loss.backward(); optimizer.step()
-                total_squared_error += float(error.detach().sum().cpu()); total_values += error.numel()
-            train_rmse = (total_squared_error / total_values) ** 0.5
-            validation_score = evaluate(model, validation_loader, mask, device)
-            history.append({"epoch": epoch, "training_rmse_c": train_rmse, "validation_mean_rmse_c": validation_score})
-            print(f"Epoch {epoch:02d}: training RMSE {train_rmse:.4f} C; validation mean RMSE {validation_score:.4f} C")
-            if validation_score < best_score:
-                best_score = validation_score
-                torch.save({"model_type": model_type, "model_config": model_cfg, "input_mean": mean, "input_std": std, "model_state_dict": model.state_dict(), "validation_mean_rmse_c": best_score}, checkpoint_path)
-        (output_dir / "history.json").write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
-        score = best_score
-        metrics = {"model": model_type, "device": str(device), "epochs": epochs, "input_mean_c": mean, "input_std_c": std, "best_validation_mean_rmse_c": score, "checkpoint": str(checkpoint_path)}
->>>>>>> e1a4e434ec040a70b84129b4f01b7878a8bab0af
     (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"Validation mean RMSE: {score:.4f} C"); print(f"Saved results to {output_dir}")
 
