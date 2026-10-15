@@ -2,6 +2,7 @@
 from __future__ import annotations
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 class PersistenceModel(nn.Module):
     """Repeat the most recently observed SST map for each forecast day."""
@@ -30,8 +31,106 @@ class SmallCNN(nn.Module):
         persistence = x[:, -1:, :, :].repeat(1, self.forecast_days, 1, 1)
         return persistence + correction
 
-def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0) -> nn.Module:
+def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_std=1.0,
+                 kernel_size=3, dilations=(1, 2, 4), grid_shape=(12, 14)) -> nn.Module:
     if model_type == "persistence": return PersistenceModel()
     if model_type == "small_cnn":
         return SmallCNN(hidden_channels=hidden_channels, input_mean=input_mean, input_std=input_std)
+    if model_type == "tcn":
+        return TCNModel(
+            grid_shape=tuple(grid_shape),
+            hidden_channels=hidden_channels,
+            kernel_size=kernel_size,
+            dilations=tuple(dilations),
+            input_mean=input_mean,
+            input_std=input_std,
+        )
+
     raise ValueError(f"Unknown model type: {model_type}")
+
+
+class CausalConv1D(nn.Module):
+    def __init__(self, in_ch, out_ch, kernel_size, dilation):
+        super().__init__()
+        self.padding = (kernel_size - 1) * dilation
+        self.conv = nn.Conv1d(in_ch, out_ch, kernel_size, dilation=dilation)
+
+    def forward(self, x):
+        x = F.pad(x, (self.padding, 0))
+        return self.conv(x)
+
+class TemporalBlock(nn.Module):
+    def __init__(self, in_channels, out_channels, kernel_size, dilation):
+        
+        super().__init__()
+        self.main_path = nn.Sequential(
+        CausalConv1D(in_channels, out_channels, kernel_size, dilation),
+            nn.ReLU(),
+        )
+        self.shortcut = (
+            nn.Identity() if in_channels == out_channels
+            else nn.Conv1d(in_channels, out_channels, kernel_size=1)
+)
+    def forward(self, x):
+        return self.main_path(x) + self.shortcut(x) # not sure if this is correct yet
+
+
+class TCNModel(nn.Module):
+    def __init__(self, grid_shape, hidden_channels, kernel_size, dilations, input_mean=0.0, input_std=1.0):
+        super().__init__()
+        if input_std <= 0: raise ValueError("input_std must be positive")
+        self.grid_shape = grid_shape
+        self.hidden_channels = hidden_channels
+        self.kernel_size = kernel_size
+        self.dilations = dilations
+        self.forecast_days = 3
+        self.register_buffer("input_mean", torch.tensor(float(input_mean)))
+        self.register_buffer("input_std", torch.tensor(float(input_std)))
+
+        cells_per_map = self.grid_shape[0] * self.grid_shape[1]  # 168
+        blocks = []
+        in_channels = cells_per_map
+
+        for dilation in self.dilations:
+            blocks.append(
+                TemporalBlock(
+                    in_channels, hidden_channels, kernel_size, dilation
+                )
+            )
+            in_channels = hidden_channels
+
+        self.network = nn.Sequential(*blocks)
+        self.readout = nn.Linear( hidden_channels, self.forecast_days * cells_per_map,
+)  # 32 -> 504 with the default settings
+
+    def forward(self, x):
+        if x.ndim != 4:
+            raise ValueError("Expected x with shape (batch, time, latitude, longitude)")
+        batch_size = x.shape[0]
+        persistence = x[:, -1:, :, :].repeat(1, self.forecast_days, 1, 1)
+        x = (x - self.input_mean) / self.input_std
+
+        # (B, T, H, W)
+        #       |
+        # (B, H*W, T)
+        x = x.flatten(2)
+        x = x.transpose(1, 2)
+
+        # TCN
+        x = self.network(x)
+
+        # Take representation from final time step
+        x = x[:, :, -1]
+
+        # (B, hidden_channels) -> (B, 504)
+        x = self.readout(x)
+
+        # (B, 504) -> (B, 3, 12, 14)
+        correction = x.view(
+            batch_size,
+            self.forecast_days,
+            self.grid_shape[0],
+            self.grid_shape[1]
+        ) * self.input_std
+
+        return persistence + correction

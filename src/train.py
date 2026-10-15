@@ -25,7 +25,8 @@ def main():
     with open(args.config, encoding="utf-8") as stream: config = yaml.safe_load(stream)
     seed = int(config.get("seed", 444)); random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
     model_cfg = config["model"]; model_type = model_cfg["type"]
-    batch_size = int(config.get("batch_size", 64)); device = choose_device(config.get("device", "auto"))
+    training_cfg = config.get("training", {})
+    batch_size = int(config.get("batch_size", training_cfg.get("batch_size", 64))); device = choose_device(config.get("device", "auto"))
     validation = SSTDataset(config["data"]["validation_file"])
     validation_loader = DataLoader(validation, batch_size=batch_size, shuffle=False)
     mask = torch.from_numpy(validation.mask)
@@ -39,10 +40,22 @@ def main():
         training = SSTDataset(config["data"]["train_file"])
         if not np.array_equal(training.mask, validation.mask): raise ValueError("Training and validation masks do not match")
         mean, std = training.input_statistics()
-        model = build_model(model_type, hidden_channels=int(model_cfg.get("hidden_channels", 32)), input_mean=mean, input_std=std).to(device)
+        model = build_model(
+            model_type,
+            hidden_channels=int(model_cfg.get("hidden_channels", 32)),
+            kernel_size=int(model_cfg.get("kernel_size", 3)),
+            dilations=model_cfg.get("dilations", (1, 2, 4)),
+            grid_shape=model_cfg.get("grid_shape", (12, 14)),
+            input_mean=mean,
+            input_std=std,
+        ).to(device)
         training_loader = DataLoader(training, batch_size=batch_size, shuffle=True, num_workers=int(config.get("num_workers", 0)))
-        optimizer = torch.optim.Adam(model.parameters(), lr=float(config.get("learning_rate", 1e-3)), weight_decay=float(config.get("weight_decay", 0.0)))
-        epochs = int(config.get("epochs", 10)); history = []; best_score = float("inf"); checkpoint_path = output_dir / "best_model.pt"
+        optimizer = torch.optim.Adam(
+            model.parameters(),
+            lr=float(config.get("learning_rate", training_cfg.get("learning_rate", 1e-3))),
+            weight_decay=float(config.get("weight_decay", training_cfg.get("weight_decay", 0.0))),
+        )
+        epochs = int(config.get("epochs", training_cfg.get("epochs", 10))); history = []; best_score = float("inf"); checkpoint_path = output_dir / "best_model.pt"
         for epoch in range(1, epochs + 1):
             model.train(); total_squared_error = 0.0; total_values = 0; mask_device = mask.to(device)
             for x, y in training_loader:
