@@ -45,7 +45,8 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
             input_mean=input_mean,
             input_std=input_std,
         )
-
+    if model_type == "gru":
+        return GRUForecaster(hidden_size=hidden_channels, input_mean=input_mean, input_std=input_std)
     raise ValueError(f"Unknown model type: {model_type}")
 
 
