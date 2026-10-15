@@ -134,3 +134,22 @@ class TCNModel(nn.Module):
         ) * self.input_std
 
         return persistence + correction
+
+
+
+class GRUForecaster(nn.Module):
+    def __init__(self, hidden_size=128, forecast_days=3, input_mean=0.0, input_std=1.0, height=12, width=14):
+        super().__init__()
+        self.forecast_days, self.h, self.w = forecast_days, height, width
+        self.register_buffer("input_mean", torch.tensor(float(input_mean)))
+        self.register_buffer("input_std", torch.tensor(float(input_std)))
+        self.gru = nn.GRU(height * width, hidden_size, batch_first=True)
+        self.head = nn.Linear(hidden_size, forecast_days * height * width)
+        nn.init.zeros_(self.head.weight); nn.init.zeros_(self.head.bias)  # starts out as pure persistence
+
+    def forward(self, x):                      # x: (B, 14, H, W)
+        b, t, h, w = x.shape
+        z = ((x - self.input_mean) / self.input_std).reshape(b, t, h * w)
+        out, _ = self.gru(z)
+        corr = self.head(out[:, -1]).reshape(b, self.forecast_days, h, w) * self.input_std
+        return x[:, -1:].repeat(1, self.forecast_days, 1, 1) + corr
