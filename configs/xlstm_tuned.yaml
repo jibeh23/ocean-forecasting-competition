@@ -1,0 +1,41 @@
+# Exported from Optuna study 'xlstm', trial 74: validation mean RMSE 0.26877 C (best epoch 5)
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+model:
+  type: xlstm
+  token_mode: map
+  embedding_dim: 32
+  num_blocks: 3
+  slstm_layout: alternate
+  num_heads: 4
+  mlstm_proj_factor: 1.0
+  slstm_proj_factor: 1.3333
+  conv_kernel: 4
+  qkv_block_size: 4
+  dropout: 0.09030761657639554
+  input_dropout: 0.29220963812199324
+  forget_gate: sigmoid
+  encoder: conv
+  encoder_channels: 8
+  spatial_blocks: 2
+  linear_skip: true
+  readout: last_mean
+  climatology_order: 4
+output_dir: outputs/xlstm_tuned
+batch_size: 128
+epochs: 12
+optimizer: adamw
+learning_rate: 0.00036677138312484874
+weight_decay: 0.005154649893160466
+warmup_epochs: 1
+lr_schedule: cosine
+grad_clip: 0.5
+early_stopping_patience: 3
+recency_halflife_years: 4
+ridge_skip_lambda: 393.1780553509239
+freeze_skip: false
+ema_decay: 0.998
+device: auto
+seed: 444
+num_threads: 2

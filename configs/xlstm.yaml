@@ -1,0 +1,41 @@
+# xLSTM forecaster (src/xlstm.py). Tune with: python -m src.tune --config configs/xlstm.yaml
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+model:
+  type: xlstm
+  token_mode: map          # map = one token per day; cell = per-cell sequences + Vision-LSTM spatial mixer (slow on CPU)
+  embedding_dim: 64
+  num_blocks: 2
+  slstm_layout: middle     # none = xLSTM[1:0], middle = one sLSTM block, alternate = xLSTM[1:1], all = xLSTM[0:1]
+  num_heads: 4
+  mlstm_proj_factor: 2.0
+  slstm_proj_factor: 1.3333
+  conv_kernel: 4
+  qkv_block_size: 4
+  dropout: 0.1
+  input_dropout: 0.0
+  forget_gate: sigmoid     # sigmoid or exp (exponential forget gate)
+  encoder: linear
+  encoder_channels: 16
+  spatial_blocks: 2
+  linear_skip: true
+  readout: last
+  climatology_order: 3     # annual harmonics of the per-cell climatology fitted on train.npz (0 = off)
+
+output_dir: outputs/xlstm
+batch_size: 128
+epochs: 12
+optimizer: adamw
+learning_rate: 0.0003
+weight_decay: 0.01
+warmup_epochs: 1
+lr_schedule: cosine
+grad_clip: 1.0
+early_stopping_patience: 3
+recency_halflife_years: 4  # weight recent training years more (null = uniform)
+ridge_skip_lambda: 300     # closed-form ridge initialization of the linear skip (null = train it from zero)
+freeze_skip: true
+ema_decay: 0.998
+device: auto
+seed: 444

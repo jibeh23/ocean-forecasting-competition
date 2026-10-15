@@ -3,12 +3,10 @@ data:
   validation_file: data/validation.npz
 model:
   type: LSTM
-  hidden_size: 32
+  hidden_size: 64
   forecast_days: 3
 
 output_dir: outputs/LSTM
-
-
 batch_size: 64
 epochs: 10
 learning_rate: 0.001

@@ -13,6 +13,7 @@ class SSTDataset(Dataset):
             self.X = np.asarray(data["X"], dtype=np.float32)
             self.y = np.asarray(data["y"], dtype=np.float32) if "y" in data else None
             self.mask = np.asarray(data["mask"], dtype=bool) if "mask" in data else np.ones(self.X.shape[-2:], bool)
+            self.dates = np.asarray(data["dates"]) if "dates" in data else None
         if self.X.ndim != 4 or self.X.shape[1] != 14: raise ValueError("X must have shape (examples, 14, latitude, longitude)")
         if not np.isfinite(self.X).all(): raise ValueError(f"{path} contains non-finite values in X")
         if self.mask.shape != self.X.shape[-2:]: raise ValueError("mask must have shape (latitude, longitude)")
