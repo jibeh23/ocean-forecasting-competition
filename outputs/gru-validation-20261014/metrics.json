@@ -1,0 +1,9 @@
+{
+  "model": "gru",
+  "device": "cpu",
+  "epochs": 10,
+  "input_mean_c": 26.74313735961914,
+  "input_std_c": 2.680058717727661,
+  "best_validation_mean_rmse_c": 0.29378241300582886,
+  "checkpoint": "outputs\\gru-validation-20261014\\best_model.pt"
+}
