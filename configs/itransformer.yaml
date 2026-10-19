@@ -1,0 +1,30 @@
+# iTransformer forecaster (src/itransformer.py): one token per ocean cell, attention across cells.
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+model:
+  type: itransformer
+  d_model: 128
+  n_heads: 8
+  e_layers: 2
+  d_ff: 256
+  dropout: 0.1
+  activation: gelu
+  use_norm: true           # per-cell window mean/std normalization (Non-stationary Transformer)
+  ocean_only: true         # land cells are not tokens; they are returned as persistence
+  cell_embedding: true     # learned per-cell token embedding (which cell a token is)
+  date_tokens: true        # day-of-year sin/cos of the input days as covariate tokens
+
+output_dir: outputs/itransformer
+batch_size: 64
+epochs: 30
+optimizer: adamw
+learning_rate: 0.0005
+weight_decay: 0.01
+warmup_epochs: 1
+lr_schedule: cosine
+grad_clip: 1.0
+early_stopping_patience: 5
+ema_decay: 0.998
+device: auto
+seed: 444
