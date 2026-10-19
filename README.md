@@ -70,10 +70,21 @@ python submission/make_submission.py \
 
 The training script calculates normalization statistics from training inputs only, reports validation RMSE after each epoch, and saves the best checkpoint. The official metric ignores masked land cells.
 
+## iTransformer
+
+`src/itransformer.py` adapts the iTransformer (https://arxiv.org/abs/2310.06625): each ocean cell's 14-day series is one token and attention runs across cells. It adds day-of-year covariate tokens and a learned per-cell embedding, and predicts a correction to persistence (land cells stay persistence).
+
+```bash
+python -m src.train --config configs/itransformer.yaml
+python -m src.predict --input data/test_inputs.npz --checkpoint outputs/itransformer/best_model.pt --output outputs/itransformer_test_predictions.npz
+python submission/make_submission.py --predictions outputs/itransformer_test_predictions.npz --output outputs/itransformer_submission.csv
+```
+
 ## Project map
 
 - `src/dataset.py`: validates and loads prepared arrays
 - `src/model.py`: persistence and small CNN models
+- `src/itransformer.py`: iTransformer (attention across grid cells)
 - `src/evaluate.py`: official masked RMSE
 - `src/train.py`: baseline evaluation and learned-model training
 - `src/predict.py`: persistence or checkpoint-based test predictions

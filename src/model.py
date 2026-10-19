@@ -41,6 +41,9 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
     if model_type == "xlstm":
         from src.xlstm import XLSTM
         return XLSTM(grid_shape=grid_shape, forecast_days=forecast_days, input_mean=input_mean, input_std=input_std, mask=mask, **model_kwargs)
+    if model_type == "itransformer":
+        from src.itransformer import ITransformer
+        return ITransformer(grid_shape=grid_shape, forecast_days=forecast_days, input_mean=input_mean, input_std=input_std, mask=mask, **model_kwargs)
     if model_type == "tcn":
         return TCNModel(grid_shape=tuple(grid_shape), hidden_channels=hidden_channels, kernel_size=kernel_size,
                         dilations=tuple(dilations), input_mean=input_mean, input_std=input_std)
