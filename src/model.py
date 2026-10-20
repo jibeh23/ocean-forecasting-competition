@@ -46,7 +46,11 @@ def build_model(model_type: str, *, hidden_channels=32, input_mean=0.0, input_st
                         dilations=tuple(dilations), input_mean=input_mean, input_std=input_std)
     if model_type == "gru":
         return GRUForecaster(hidden_size=hidden_channels, input_mean=input_mean, input_std=input_std)
+    if model_type == "itransformer":
+        from src.itransformer import ITransformer
+        return ITransformer(grid_shape=grid_shape, forecast_days=forecast_days, input_mean=input_mean, input_std=input_std, mask=mask, **model_kwargs)
     raise ValueError(f"Unknown model type: {model_type}")
+    
 
 def model_kwargs_from_config(model_cfg: dict) -> dict:
     """Constructor arguments from a YAML model section (everything except the type)."""
@@ -189,3 +193,5 @@ class GRUForecaster(nn.Module):
         out, _ = self.gru(z)
         corr = self.head(out[:, -1]).reshape(b, self.forecast_days, h, w) * self.input_std
         return x[:, -1:].repeat(1, self.forecast_days, 1, 1) + corr
+
+

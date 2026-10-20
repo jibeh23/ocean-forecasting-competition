@@ -185,3 +185,64 @@ Validation Mean RMSE: 0.2787
 # Conclusion 
 Using the TCN model I was able to get mediocre valuse up until I switched to a correction Map approach where I was then able to get under 2.9 RMSE which is much better than the 3.3 persistance and the 3.2 direct map approach. I was then able to create a better RMSE by making a larger dialtion  from [1, 2, 4] to [1, 2, 4, 8]. Then messing with the learning rate from .001 to .0001. which I was worried about over fitting but there were no signs of over fitting. batch size and kernal size I thought would help the model but only made it worse  just messing with the dialation and learning rate I was able to get a RMSE of .2787
 
+---
+
+# Experiment: iTransformer (src/itransformer.py)
+
+# Git Commit 
+
+e67d0da
+
+# Configuration
+
+data:
+  train_file: data/train.npz
+  validation_file: data/validation.npz
+
+model:
+  type: itransformer
+  d_model: 128
+  n_heads: 8
+  e_layers: 2
+  d_ff: 256
+  dropout: 0.1
+  activation: gelu
+  use_norm: true
+  ocean_only: true
+  cell_embedding: true
+  date_tokens: true
+
+output_dir: outputs/itransformer
+batch_size: 64
+epochs: 30
+optimizer: adamw
+learning_rate: 0.0005
+weight_decay: 0.01
+warmup_epochs: 1
+lr_schedule: cosine
+grad_clip: 1.0
+early_stopping_patience: 5
+ema_decay: 0.998
+device: auto
+seed: 444
+
+# Data 
+
+Official train.npz and validation.npz files provided by the competition; data not redistributed
+
+# Metric
+
+Validation mean RMSE
+
+# Runtime
+
+[FILL IN: total minutes and best epoch from outputs/itransformer/metrics.json]; Windows 11, Python 3.12, CPU-only.
+
+# Result 
+
+Validation Mean RMSE: [FILL IN: best_validation_mean_rmse_c from outputs/itransformer/metrics.json]
+
+# Conclusion 
+
+The iTransformer (https://arxiv.org/abs/2310.06625) flips the usual Transformer: instead of treating each day as a token, each ocean grid cell's full 14-day history is embedded as one token, and attention runs across cells so the model can learn which parts of the grid inform each other. To fit the competition I dropped land cells as tokens (they are not scored and are returned as persistence), added the day of year of the input days as two extra covariate tokens so the model knows the season, and added a learned per-cell embedding so each token knows which cell it came from. Like the TCN, the big design choice was predicting a correction map on top of persistence instead of the raw map: the output layer starts at zero, so the untrained model is exactly persistence (0.3075) and training only has to learn the change. Each cell is normalized by its own 14-day mean and standard deviation before embedding (the Non-stationary Transformer normalization from the paper). [FILL IN: how the score compares with persistence 0.3075, TCN 0.2787 and xLSTM 0.2688, whether training and validation RMSE suggested overfitting, and any settings you changed, e.g. d_model, e_layers, learning rate or dropout, and what each did.]
+
